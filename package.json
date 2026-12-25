@@ -8,10 +8,9 @@
     "dev:server": "node server/index.js",
     "dev:reader": "vite --config vite.config.js --host --port 5173",
     "dev:admin": "vite --config vite.admin.config.js --host --port 5174",
-    "build": "npm run export:static && npm run build:reader && npm run build:admin",
+    "build": "npm run build:reader && npm run build:admin",
     "build:reader": "vite build --config vite.config.js",
     "build:admin": "vite build --config vite.admin.config.js",
-    "export:static": "node scripts/export-static.mjs",
     "preview:reader": "vite preview --config vite.config.js --port 5173",
     "preview:admin": "vite preview --config vite.admin.config.js --port 5174"
   },

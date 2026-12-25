@@ -43,13 +43,10 @@ export function resolveBaseUrlForQr(settings = {}) {
 export function buildMagazinePublicUrl(baseUrl, magazine, { mode = 'issue', chapterId = '' } = {}) {
   const slug = slugifyMagazine(magazine);
   const cleanBase = String(baseUrl || '').trim().replace(/\/+$/, '');
-  const subPath = chapterId
+  const path = chapterId
     ? `/m/${encodeURIComponent(slug)}/c/${encodeURIComponent(chapterId)}`
     : mode === 'read'
     ? `/m/${encodeURIComponent(slug)}/read`
     : `/m/${encodeURIComponent(slug)}`;
-  // Use hash-based route when hosted on GitHub Pages so static hosting resolves without 404
-  const isGhPages = /github\.io/i.test(cleanBase);
-  const route = isGhPages ? `/#${subPath}` : subPath;
-  return cleanBase ? `${cleanBase}${route}` : subPath;
+  return cleanBase ? `${cleanBase}${path}` : path;
 }

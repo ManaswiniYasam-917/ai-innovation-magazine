@@ -9,17 +9,16 @@ const API_BASE = String(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 function parsePublicRoute() {
   if (typeof window === 'undefined') return null;
-  const rawHash = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
-  const path = rawHash.startsWith('/m/') ? rawHash : window.location.pathname;
-  const mChapter = path.match(/\/m\/([^/]+)\/c\/([^/]+)\/?$/);
+  const path = window.location.pathname;
+  const mChapter = path.match(/^\/m\/([^/]+)\/c\/([^/]+)\/?$/);
   if (mChapter) {
     return { type: 'read', slugOrId: decodeURIComponent(mChapter[1]), chapterId: decodeURIComponent(mChapter[2]) };
   }
-  const mRead = path.match(/\/m\/([^/]+)\/read\/?$/);
+  const mRead = path.match(/^\/m\/([^/]+)\/read\/?$/);
   if (mRead) {
     return { type: 'read', slugOrId: decodeURIComponent(mRead[1]), chapterId: null };
   }
-  const mIssue = path.match(/\/m\/([^/]+)\/?$/);
+  const mIssue = path.match(/^\/m\/([^/]+)\/?$/);
   if (mIssue) {
     return { type: 'issue', slugOrId: decodeURIComponent(mIssue[1]) };
   }
@@ -28,7 +27,6 @@ function parsePublicRoute() {
 
 export function PublicApp() {
   const [magazines, setMagazines] = useState([]);
-  const [staticDetails, setStaticDetails] = useState(null);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
   const [activeBook, setActiveBook] = useState(null); // { magazine, chapters, isPreview, initialChapterId }
@@ -45,48 +43,27 @@ export function PublicApp() {
       if (mRes.ok) {
         const data = await mRes.json();
         setMagazines(Array.isArray(data.magazines) ? data.magazines : []);
-        if (sRes.ok) setSettings(await sRes.json());
-        return null;
+      }
+      if (sRes.ok) {
+        setSettings(await sRes.json());
       }
     } catch {
-      // Backend unreachable (e.g. static GitHub Pages) — fall back to ./data/published.json
-    }
-    try {
-      const snapRes = await fetch('./data/published.json', { cache: 'no-cache' });
-      if (snapRes.ok) {
-        const snap = await snapRes.json();
-        setMagazines(Array.isArray(snap.magazines) ? snap.magazines : []);
-        setSettings(snap.settings || {});
-        setStaticDetails(snap.details || {});
-        return snap.details || {};
-      }
-    } catch {
-      // ignore
+      // keep existing UI state on transient failure
     } finally {
       setLoading(false);
     }
-    return null;
   }, []);
 
-  const openBookById = useCallback(async (idOrSlug, previewToken = '', initialChapterId = null, pushUrl = false, fallbackDetails = null) => {
-    let data = null;
-    try {
-      const qs = previewToken ? `?preview=${encodeURIComponent(previewToken)}` : '';
-      const res = await fetch(`${API_BASE}/api/public/magazines/${encodeURIComponent(idOrSlug)}${qs}`, {
-        cache: 'no-cache',
-      });
-      if (res.ok) data = await res.json();
-    } catch {
-      // static fallback below
-    }
-    if (!data && !previewToken) {
-      const map = fallbackDetails || staticDetails;
-      if (map && map[idOrSlug]) data = map[idOrSlug];
-    }
-    if (!data) {
+  const openBookById = useCallback(async (idOrSlug, previewToken = '', initialChapterId = null, pushUrl = false) => {
+    const qs = previewToken ? `?preview=${encodeURIComponent(previewToken)}` : '';
+    const res = await fetch(`${API_BASE}/api/public/magazines/${encodeURIComponent(idOrSlug)}${qs}`, {
+      cache: 'no-cache',
+    });
+    if (!res.ok) {
       setUnavailableMsg('This magazine is not available or has not been published yet.');
       return null;
     }
+    const data = await res.json();
     setUnavailableMsg('');
     setActiveBook({
       magazine: data.magazine,
@@ -97,32 +74,23 @@ export function PublicApp() {
     });
     if (pushUrl && !previewToken && typeof window !== 'undefined') {
       const slug = slugifyMagazine(data.magazine);
-      const nextHash = initialChapterId
-        ? `#/m/${encodeURIComponent(slug)}/c/${encodeURIComponent(initialChapterId)}`
-        : `#/m/${encodeURIComponent(slug)}/read`;
-      window.location.hash = nextHash;
+      const nextPath = initialChapterId
+        ? `/m/${encodeURIComponent(slug)}/c/${encodeURIComponent(initialChapterId)}`
+        : `/m/${encodeURIComponent(slug)}/read`;
+      window.history.pushState({}, '', nextPath);
     }
     return data;
-  }, [staticDetails]);
+  }, []);
 
-  const openIssuePageById = useCallback(async (idOrSlug, pushUrl = true, fallbackDetails = null) => {
-    let data = null;
-    try {
-      const res = await fetch(`${API_BASE}/api/public/magazines/${encodeURIComponent(idOrSlug)}`, {
-        cache: 'no-cache',
-      });
-      if (res.ok) data = await res.json();
-    } catch {
-      // static fallback below
-    }
-    if (!data) {
-      const map = fallbackDetails || staticDetails;
-      if (map && map[idOrSlug]) data = map[idOrSlug];
-    }
-    if (!data) {
+  const openIssuePageById = useCallback(async (idOrSlug, pushUrl = true) => {
+    const res = await fetch(`${API_BASE}/api/public/magazines/${encodeURIComponent(idOrSlug)}`, {
+      cache: 'no-cache',
+    });
+    if (!res.ok) {
       setUnavailableMsg('This magazine is not available or has not been published yet.');
       return null;
     }
+    const data = await res.json();
     setUnavailableMsg('');
     setActiveIssue({
       magazine: data.magazine,
@@ -130,17 +98,17 @@ export function PublicApp() {
     });
     if (pushUrl && typeof window !== 'undefined') {
       const slug = slugifyMagazine(data.magazine);
-      window.location.hash = `#/m/${encodeURIComponent(slug)}`;
+      window.history.pushState({}, '', `/m/${encodeURIComponent(slug)}`);
     }
     return data;
-  }, [staticDetails]);
+  }, []);
 
   useEffect(() => {
-    loadList().then((fallbackDetails) => {
+    loadList().then(() => {
       const route = parsePublicRoute();
       if (route) {
-        if (route.type === 'issue') openIssuePageById(route.slugOrId, false, fallbackDetails);
-        else openBookById(route.slugOrId, '', route.chapterId, false, fallbackDetails);
+        if (route.type === 'issue') openIssuePageById(route.slugOrId, false);
+        else openBookById(route.slugOrId, '', route.chapterId, false);
         return;
       }
       // Support preview / legacy query deep links: ?issue=...&preview=...&view=issue&chapter=...
@@ -151,8 +119,8 @@ export function PublicApp() {
         const qView = params.get('view');
         const qChapter = params.get('chapter');
         if (qIssue) {
-          if (qView === 'issue') openIssuePageById(qIssue, false, fallbackDetails);
-          else openBookById(qIssue, qPreview, qChapter || null, false, fallbackDetails);
+          if (qView === 'issue') openIssuePageById(qIssue, false);
+          else openBookById(qIssue, qPreview, qChapter || null, false);
         }
       } catch {
         // ignore invalid params
