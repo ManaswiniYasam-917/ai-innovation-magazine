@@ -1,0 +1,8 @@
+node_modules/
+.env
+dist-admin/
+server/data/*.db*
+server/data/legacy-backup.json
+server/uploads/docs/
+.DS_Store
+Thumbs.db

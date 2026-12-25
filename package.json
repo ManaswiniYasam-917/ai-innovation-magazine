@@ -1,0 +1,46 @@
+{
+  "name": "ai-innovation-flipbook",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -n API,READER,ADMIN -c cyan,green,magenta \"npm run dev:server\" \"npm run dev:reader\" \"npm run dev:admin\"",
+    "dev:server": "node server/index.js",
+    "dev:reader": "vite --config vite.config.js --host --port 5173",
+    "dev:admin": "vite --config vite.admin.config.js --host --port 5174",
+    "build": "npm run export:static && npm run build:reader && npm run build:admin",
+    "build:reader": "vite build --config vite.config.js",
+    "build:admin": "vite build --config vite.admin.config.js",
+    "export:static": "node scripts/export-static.mjs",
+    "preview:reader": "vite preview --config vite.config.js --port 5173",
+    "preview:admin": "vite preview --config vite.admin.config.js --port 5174"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "concurrently": "^10.1.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "jszip": "^3.10.2",
+    "lucide-react": "^0.468.0",
+    "mammoth": "^1.8.0",
+    "multer": "^2.5.0",
+    "page-flip": "^2.0.7",
+    "pdfjs-dist": "^4.8.69",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sanitize-html": "^2.19.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "vite": "^6.0.3"
+  }
+}
