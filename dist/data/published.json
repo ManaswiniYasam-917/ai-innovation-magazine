@@ -1,5 +1,5 @@
 {
-  "exportedAt": 1798186362422,
+  "exportedAt": 1798189413740,
   "settings": {
     "collegeName": "Dr. RVR NRI INSTITUTE OF TECHNOLOGY",
     "collegeSubtitle": "Deemed to be University (u/s 3 of UGC Act, 1956)",
@@ -14,7 +14,9 @@
     "defaultFrontCover": "/images/robot-cover-photo.jpg",
     "defaultBackCover": "/images/campus-thankyou.jpg",
     "customLogoSrc": "",
-    "footerText": "Dr. RVR NRI Institute of Technology"
+    "footerText": "Dr. RVR NRI Institute of Technology",
+    "publicBaseUrl": "https://manaswiniyasam-917.github.io/ai-innovation-magazine",
+    "resolvedPublicBaseUrl": "https://manaswiniyasam-917.github.io/ai-innovation-magazine"
   },
   "magazines": [
     {
